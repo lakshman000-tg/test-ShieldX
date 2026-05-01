@@ -12,30 +12,34 @@ Flutter Android app, it has been built as a cross-platform React
 Native (Expo) application so it can run on Android, iOS, and the web
 preview from a single codebase.
 
-The app focuses on two core problems:
+The app focuses on three core problems:
 
   a) Mobile theft – tracking the last known location of a lost or
      stolen device and notifying an emergency contact.
   b) Fraud / phishing links – analyzing URLs received via SMS or
      other notifications and giving the user a clear risk score.
+  c) Multi-device account security – tracking every device signed
+     in to the same account and allowing remote logout of unknown
+     or suspicious devices.
 
-All sensitive actions are permission-based. The app never reads SMS
-automatically, never accesses contacts, camera or microphone, and
-keeps all data on the device.
+Authentication is Supabase-backed (cloud). All other sensitive
+actions are permission-based. The app never reads SMS automatically,
+never accesses contacts, camera, or microphone.
 
 
 2. KEY FEATURES
 ---------------
-Authentication
-  - Local registration with name, email, phone, emergency contact,
-    and password (kept on the device via AsyncStorage).
-  - Login and password reset flows.
-  - Splash + auto-routing to the correct screen on app launch.
+Authentication (Supabase)
+  - Cloud-based registration and login via Supabase Auth.
+  - Password reset flow.
+  - Persistent session (AsyncStorage + Supabase auto-refresh).
+  - Device info and login event saved automatically on every login.
+  - Alert shown when a new/unfamiliar device logs in.
 
 Dashboard (Home tab)
   - Personalised greeting with user name in caps.
   - Theft Mode status card with a "Manage" pill.
-  - 2x2 stat grid: Total alerts, Fraud scans, Dangerous links,
+  - 2×2 stat grid: Total alerts, Fraud scans, Dangerous links,
     Last sync.
   - Last known location empty state and details view.
   - Emergency contact card with quick edit.
@@ -44,6 +48,7 @@ Dashboard (Home tab)
 Theft Mode (Theft tab)
   - Toggle to enable / disable tracking.
   - One-tap "Refresh Location" using foreground GPS.
+  - Automatic location saved to Supabase devices table on refresh.
   - "Open in Google Maps" link to the captured coordinates.
   - Emergency SOS button that captures location and logs a
     high-severity alert.
@@ -81,8 +86,34 @@ Alerts (Alerts tab)
 Profile (Profile tab)
   - Avatar with user details.
   - Edit emergency contact (name + phone) at any time.
+  - Active Login Devices section (see section below).
   - Permission status quick view + link to permission details.
-  - Sign out.
+  - Sign out (marks device offline in Supabase before signing out).
+
+Active Login Devices
+  - Full list of every device signed in to the same account.
+  - Each device card shows:
+      · Device name and model
+      · Platform (Android / iPhone / Web)
+      · OS name and version
+      · Login time (first seen)
+      · Last active time ("X minutes ago" / "Last seen X")
+      · Animated online / offline dot (online = active within 5 min)
+      · Battery percentage (when available)
+      · Approximate GPS coordinates (when available)
+      · "This device" badge on the current device
+      · "Suspicious" warning badge
+  - Remote logout: tap "Log out" on any other device to remove it.
+    Current device is protected from accidental removal.
+  - Mark suspicious: flag unfamiliar devices with a warning badge.
+    Can be cleared once verified.
+  - Login history: collapsible list of the last 20 login events
+    for the account, showing device name, platform, and timestamp.
+  - Heartbeat: while the Profile screen is open, last-active time
+    is updated automatically every 3 minutes.
+  - New-device alert: when a device logs in for the first time, the
+    user sees an in-app alert with instructions to remove it if
+    unrecognised.
 
 Privacy & Permissions screen
   - Plain-language explanation of every permission used and why.
@@ -102,12 +133,15 @@ Theme & UX
   Language          : TypeScript 5.9
   Navigation        : Expo Router v6 (typed routes)
   State / context   : React Context + AsyncStorage
+  Backend / Auth    : Supabase (PostgreSQL + Supabase Auth)
   UI primitives     : React Native core, expo-linear-gradient,
                       @expo/vector-icons (Feather)
-  Native APIs       : expo-location, expo-haptics, expo-web-browser
+  Native APIs       : expo-location, expo-haptics, expo-web-browser,
+                      expo-device, expo-application
   Animations        : React Native Animated API,
                       react-native-reanimated (pre-installed)
-  Persistence       : @react-native-async-storage/async-storage
+  Local persistence : @react-native-async-storage/async-storage
+  Cloud persistence : @supabase/supabase-js
   Build tooling     : Metro bundler, React Compiler enabled
 
 
@@ -119,16 +153,16 @@ artifacts/shieldx/
     index.tsx                  Splash + routing
     (auth)/
       _layout.tsx              Auth stack
-      login.tsx                Login screen
+      login.tsx                Login (saves device + login event)
       register.tsx             Registration screen
       forgot.tsx               Reset password
     (tabs)/
       _layout.tsx              Bottom tab bar (5 tabs)
       index.tsx                Dashboard / Home
-      theft.tsx                Theft Mode controls
+      theft.tsx                Theft Mode controls + location
       fraud.tsx                Link Scanner
       alerts.tsx               Alert history
-      profile.tsx              Profile & settings
+      profile.tsx              Profile, active devices, settings
     sms-scan.tsx               SMS / notification URL scan
     permissions.tsx            Privacy & permission explainer
     demo-lab.tsx               Launcher for anti-theft tools
@@ -136,7 +170,8 @@ artifacts/shieldx/
     instructions.tsx           Response checklist
     low-battery.tsx            Low-battery location flusher
     +not-found.tsx             404 fallback
-  components/                  Reusable UI building blocks
+  components/
+    ActiveDevicesSection.tsx   Multi-device management UI
     AlertCard.tsx
     ErrorBoundary.tsx
     ErrorFallback.tsx
@@ -153,10 +188,16 @@ artifacts/shieldx/
     useColors.ts               Theme tokens
     useShieldx.tsx             Auth, alerts, theft, scans context
   utils/
+    deviceInfo.ts              Device ID, model, OS, platform info
+    deviceService.ts           Supabase device CRUD + session mgmt
+    locationService.ts         GPS capture + Supabase location write
     fraudDetector.ts           URL analysis rules + scoring
     format.ts                  Date and coordinate helpers
+  lib/
+    supabase.ts                Supabase client (auth + database)
   constants/
     colors.ts                  Dark cyber theme palette
+  supabase_migration.sql       SQL to run in Supabase dashboard
   assets/images/icon.png       App icon
   app.json                     Expo configuration
   package.json                 Dependencies and scripts
@@ -167,18 +208,51 @@ artifacts/shieldx/
 
 5. DATA STORAGE
 ---------------
-Everything is stored locally on the device using AsyncStorage.
-There is no server, no analytics, and no third-party data sharing.
+A) Supabase (cloud database)
+
+  Table: devices
+    Stores one row per unique device per account. Upserted on every
+    login and updated by the heartbeat every 3 minutes.
+    Columns: id, user_id, device_id, device_name, brand, model_name,
+             platform, os_name, os_version, app_version, last_seen,
+             is_online, battery_level, is_suspicious, login_time,
+             session_id, last_latitude, last_longitude, last_accuracy
+
+  Table: login_history
+    Appended on every login. Never updated, never deleted by the app.
+    Columns: id, user_id, device_id, device_name, platform,
+             login_time, latitude, longitude
+
+  Table: locations
+    Each manual or automatic location capture adds a row.
+    Columns: id, user_id, device_id, latitude, longitude, accuracy
+
+B) AsyncStorage (local, on-device)
 
   shieldx:user            { name, email, phone, emergencyName,
                             emergencyPhone, password }
   shieldx:theftMode       boolean
-  shieldx:lastLocation    { latitude, longitude, timestamp,
-                            accuracy }
+  shieldx:lastLocation    { latitude, longitude, timestamp, accuracy }
   shieldx:alerts          AlertItem[]  (most recent 200 events)
+  shieldx:currentDeviceDbId  Supabase row ID of this device
+  shieldx:sessionId          Unique session ID generated at first login
 
 
-6. PERMISSIONS
+6. SUPABASE SETUP
+-----------------
+The app connects to a Supabase project. The credentials are already
+embedded in lib/supabase.ts. To set up the required database tables
+on a fresh Supabase project (or to add missing columns to an existing
+one), run the SQL file in the Supabase dashboard:
+
+  Supabase dashboard → SQL Editor → paste supabase_migration.sql → Run
+
+The migration is safe to run multiple times (uses IF NOT EXISTS).
+It also enables Row Level Security so every user sees only their own
+devices and login history.
+
+
+7. PERMISSIONS
 --------------
   Location (foreground only)
     Used when Theft Mode is enabled, when "Refresh Location" is
@@ -190,33 +264,38 @@ There is no server, no analytics, and no third-party data sharing.
   not used.
 
 
-7. SECURITY & ETHICS NOTES
+8. SECURITY & ETHICS NOTES
 --------------------------
-  - The app is an academic CEH demonstration. Passwords are stored
-    locally for the demo and are NOT suitable for production use.
+  - The app is an academic CEH demonstration. Cloud auth is handled
+    by Supabase. Do not use this as-is in a production security
+    product without a full security audit.
   - Fraud link analysis is heuristic. A high score is a strong
     suggestion, not a guarantee. Always verify out-of-band.
   - The fake switch-off feature is a UI decoy. If a real attacker
-    fully powers down the hardware, no app on Earth can keep
-    tracking. ShieldX captures location while the device is on and
-    permission is granted.
+    fully powers down the hardware, no app can keep tracking.
+    ShieldX captures location while the device is on and permission
+    is granted.
+  - The Active Login Devices feature requires a network connection
+    to Supabase. Offline devices will show "Last seen X ago" after
+    5 minutes without a heartbeat update.
   - Always obtain consent before installing tracking software on
     someone else's device. ShieldX is intended only for the user's
     own phone.
 
 
-8. SUPPORTED PLATFORMS
+9. SUPPORTED PLATFORMS
 ----------------------
   Android  Recommended. Run via Expo Go from the Play Store, or
            build a stand-alone APK with EAS.
   iOS      Works in Expo Go via the Camera app QR scan.
   Web      Limited preview (location works only when the browser
-           grants geolocation permission).
+           grants geolocation permission; device ID uses a
+           timestamp-based fallback).
 
 
-9. CREDITS
-----------
+10. CREDITS
+-----------
 Built as part of a Certified Ethical Hacker academic project.
 UI inspired by Coinbase, Linear, and Apple Maps dark mode.
 Icons by Feather (@expo/vector-icons). Typography by Google Fonts
-Inter family.
+Inter family. Backend by Supabase.

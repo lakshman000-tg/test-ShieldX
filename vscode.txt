@@ -66,11 +66,14 @@ of the following at the project root:
     artifacts/
       shieldx/                   ← the ShieldX app (required)
         app/                     all screens
-        components/              reusable UI
+        components/              reusable UI (incl. ActiveDevicesSection)
         hooks/                   useColors, useShieldx
-        utils/                   fraudDetector, format
+        utils/                   deviceInfo, deviceService, locationService,
+                                 fraudDetector, format
+        lib/                     supabase client
         constants/               colors theme
         assets/images/           app icon
+        supabase_migration.sql   run this in Supabase SQL editor
         app.json                 Expo config
         package.json             dependencies
         tsconfig.json
@@ -109,7 +112,32 @@ Option B – Clone with git (if you pushed it to GitHub)
         code shieldx-app
 
 
-5. INSTALL DEPENDENCIES
+5. SUPABASE SETUP (REQUIRED)
+-----------------------------
+ShieldX uses Supabase for authentication and device tracking.
+The Supabase credentials are already in  artifacts/shieldx/lib/supabase.ts
+and point to an existing project, so you can run the app without
+creating your own Supabase project.
+
+However, if you are setting up a brand new Supabase project, you
+MUST run the database migration before the app will work:
+
+  1. Open https://supabase.com and go to your project dashboard.
+  2. Click "SQL Editor" in the left sidebar.
+  3. Open  artifacts/shieldx/supabase_migration.sql  in VS Code.
+  4. Copy and paste the entire file into the SQL Editor.
+  5. Click "Run".
+
+The migration creates / updates these objects safely:
+  - Adds columns to the "devices" table:
+      is_online, battery_level, is_suspicious, login_time, session_id
+  - Creates the "login_history" table.
+  - Enables Row Level Security (users see only their own data).
+
+It is safe to run multiple times — all statements use IF NOT EXISTS.
+
+
+6. INSTALL DEPENDENCIES
 -----------------------
 Open the integrated terminal in VS Code:
         Terminal  >  New Terminal
@@ -123,7 +151,7 @@ This will install every package listed in package.json files for
 the whole workspace. The first install can take 2–5 minutes.
 
 
-6. RUN THE APP
+7. RUN THE APP
 --------------
 From the project root, start the Expo dev server for ShieldX:
 
@@ -135,8 +163,7 @@ You will see a QR code in the terminal and a URL like:
 To open the app:
 
   On a physical phone (recommended)
-    1. Connect your phone to the SAME Wi-Fi network as the
-       computer.
+    1. Connect your phone to the SAME Wi-Fi network as the computer.
     2. Open Expo Go.
     3. Android: tap "Scan QR code" inside Expo Go.
        iOS: open the Camera app and point it at the QR code,
@@ -153,10 +180,10 @@ To open the app:
   In a web browser
     1. In the Expo terminal, press the key:  w
     Note: location will only work if the browser grants the
-    geolocation permission.
+    geolocation permission. Device ID falls back to a timestamp.
 
 
-7. HELPFUL COMMANDS
+8. HELPFUL COMMANDS
 -------------------
   Start the app                pnpm --filter @workspace/shieldx run dev
   Type-check the app           pnpm --filter @workspace/shieldx run typecheck
@@ -166,14 +193,14 @@ To open the app:
                                Ctrl + M on Android emu)
 
 
-8. COMMON PROBLEMS
+9. COMMON PROBLEMS
 ------------------
   "Network response timed out" in Expo Go
     - Phone and computer must be on the same Wi-Fi.
     - On Windows, allow Node.js through the firewall.
 
   "Cannot find module @workspace/..."
-    - You skipped step 5. Run  pnpm install  from the project root.
+    - You skipped step 6. Run  pnpm install  from the project root.
 
   Port already in use
     - Another instance is running. Close it or change the PORT
@@ -187,9 +214,17 @@ To open the app:
     - In the Expo terminal press  r  to reload, or shake the
       device and tap "Reload".
 
+  "Active Login Devices" shows nothing
+    - The Supabase migration has not been run. Follow step 5 above.
+    - Check that you are connected to the internet (Supabase is cloud).
 
-9. BUILDING A STAND-ALONE APK (optional)
-----------------------------------------
+  Login or registration fails
+    - Confirm the Supabase URL and anon key in lib/supabase.ts are
+      correct for your project.
+
+
+10. BUILDING A STAND-ALONE APK (optional)
+-----------------------------------------
 For a real installable APK that runs without Expo Go, you need an
 Expo (EAS) account.
 
@@ -207,9 +242,10 @@ Expo (EAS) account.
   require an Apple Developer account.
 
 
-10. PROJECT INFO
+11. PROJECT INFO
 ----------------
-For a full description of features, file layout, and security
-notes, open  info.txt  in this same folder.
+For a full description of all features, the complete file layout,
+data storage details, Supabase schema, and security notes,
+open  info.txt  in this same folder.
 
 Happy hacking — ethically. 🛡
