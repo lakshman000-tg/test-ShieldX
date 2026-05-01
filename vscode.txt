@@ -1,0 +1,215 @@
+================================================================
+  ShieldX – Running the Project in Visual Studio Code
+================================================================
+
+This guide walks you through downloading the ShieldX project from
+Replit and running it locally on your own machine using Visual
+Studio Code and Expo Go on a phone or emulator.
+
+
+1. SOFTWARE TO INSTALL
+----------------------
+Install the following tools on your computer (Windows, macOS, or
+Linux). Versions in brackets are the ones the project was built
+and tested with.
+
+  a) Node.js 20 or newer            (recommended LTS)
+       https://nodejs.org/en/download
+
+  b) pnpm 9 or newer                (package manager)
+       After Node is installed, run:
+         npm install -g pnpm
+
+  c) Git                            (to clone or download)
+       https://git-scm.com/downloads
+
+  d) Visual Studio Code             (the editor)
+       https://code.visualstudio.com/download
+
+  e) Expo Go                        (on your phone)
+       Android: https://play.google.com/store/apps/details?id=host.exp.exponent
+       iOS:     https://apps.apple.com/app/expo-go/id982107779
+
+  Optional but useful:
+    - Android Studio + an emulator (to run without a physical phone)
+    - Xcode 15+ on macOS (for the iOS simulator)
+
+
+2. RECOMMENDED VS CODE EXTENSIONS
+---------------------------------
+Open VS Code, go to the Extensions tab, and install:
+
+    - ESLint                 (dbaeumer.vscode-eslint)
+    - Prettier               (esbenp.prettier-vscode)
+    - TypeScript Next        (ms-vscode.vscode-typescript-next)
+    - Expo Tools             (expo.vscode-expo-tools)
+    - React Native Tools     (msjsdiag.vscode-react-native)
+    - Color Highlight        (naumovs.color-highlight) – optional
+    - GitLens                (eamodio.gitlens)         – optional
+
+
+3. FILES YOU NEED FROM THIS REPL
+--------------------------------
+This Replit project is a pnpm monorepo. ShieldX lives inside the
+"artifacts/shieldx" folder, but the workspace tooling at the root
+is needed too. Download the WHOLE project, not just the shieldx
+folder.
+
+If you use the Replit "Download as zip" option, you will get all
+of the following at the project root:
+
+    pnpm-workspace.yaml          ← required (workspace config)
+    package.json                 ← required (root)
+    tsconfig.base.json           ← required (TS config)
+    tsconfig.json                ← required (TS solution config)
+    .gitignore
+    artifacts/
+      shieldx/                   ← the ShieldX app (required)
+        app/                     all screens
+        components/              reusable UI
+        hooks/                   useColors, useShieldx
+        utils/                   fraudDetector, format
+        constants/               colors theme
+        assets/images/           app icon
+        app.json                 Expo config
+        package.json             dependencies
+        tsconfig.json
+        babel.config.js
+        metro.config.js
+        info.txt
+        vscode.txt
+      api-server/                NOT required for ShieldX, can delete
+      mockup-sandbox/            NOT required for ShieldX, can delete
+    lib/                         (only used by other artifacts)
+    scripts/                     (workspace scripts)
+
+If you ONLY want ShieldX, you can keep:
+    pnpm-workspace.yaml
+    package.json
+    tsconfig.base.json
+    artifacts/shieldx/
+
+Then edit pnpm-workspace.yaml so it lists only:
+    packages:
+      - artifacts/shieldx
+
+
+4. CLONE OR DOWNLOAD THE PROJECT
+--------------------------------
+Option A – Download from Replit
+  1. In Replit, open the three-dot menu of the project.
+  2. Choose "Download as zip".
+  3. Extract the zip somewhere on your computer.
+  4. Open the extracted folder in VS Code:
+        File  >  Open Folder…  >  pick the project root
+
+Option B – Clone with git (if you pushed it to GitHub)
+  Open a terminal and run:
+        git clone <your-repo-url> shieldx-app
+        code shieldx-app
+
+
+5. INSTALL DEPENDENCIES
+-----------------------
+Open the integrated terminal in VS Code:
+        Terminal  >  New Terminal
+
+Make sure you are in the PROJECT ROOT (the folder that contains
+pnpm-workspace.yaml), then run:
+
+        pnpm install
+
+This will install every package listed in package.json files for
+the whole workspace. The first install can take 2–5 minutes.
+
+
+6. RUN THE APP
+--------------
+From the project root, start the Expo dev server for ShieldX:
+
+        pnpm --filter @workspace/shieldx run dev
+
+You will see a QR code in the terminal and a URL like:
+        exp://192.168.x.x:8081
+
+To open the app:
+
+  On a physical phone (recommended)
+    1. Connect your phone to the SAME Wi-Fi network as the
+       computer.
+    2. Open Expo Go.
+    3. Android: tap "Scan QR code" inside Expo Go.
+       iOS: open the Camera app and point it at the QR code,
+       then tap the banner that appears.
+
+  On an Android emulator
+    1. Start the emulator from Android Studio.
+    2. In the Expo terminal, press the key:  a
+
+  On the iOS Simulator (macOS only)
+    1. Make sure Xcode is installed.
+    2. In the Expo terminal, press the key:  i
+
+  In a web browser
+    1. In the Expo terminal, press the key:  w
+    Note: location will only work if the browser grants the
+    geolocation permission.
+
+
+7. HELPFUL COMMANDS
+-------------------
+  Start the app                pnpm --filter @workspace/shieldx run dev
+  Type-check the app           pnpm --filter @workspace/shieldx run typecheck
+  Stop the dev server          press  Ctrl + C  in the terminal
+  Reload the app on device     shake the phone, then tap Reload
+  Open developer menu          shake the phone (or Cmd + D on iOS sim,
+                               Ctrl + M on Android emu)
+
+
+8. COMMON PROBLEMS
+------------------
+  "Network response timed out" in Expo Go
+    - Phone and computer must be on the same Wi-Fi.
+    - On Windows, allow Node.js through the firewall.
+
+  "Cannot find module @workspace/..."
+    - You skipped step 5. Run  pnpm install  from the project root.
+
+  Port already in use
+    - Another instance is running. Close it or change the PORT
+      env var:  PORT=8082 pnpm --filter @workspace/shieldx run dev
+
+  Location permission denied on Android
+    - Long-press the Expo Go icon, choose App Info > Permissions,
+      and grant Location.
+
+  Old code still showing on the phone
+    - In the Expo terminal press  r  to reload, or shake the
+      device and tap "Reload".
+
+
+9. BUILDING A STAND-ALONE APK (optional)
+----------------------------------------
+For a real installable APK that runs without Expo Go, you need an
+Expo (EAS) account.
+
+  1. Install the EAS CLI globally:
+        npm install -g eas-cli
+
+  2. Log in:
+        eas login
+
+  3. From inside artifacts/shieldx run:
+        eas build -p android --profile preview
+
+  This builds a binary in the Expo cloud and gives you a download
+  link when finished. iOS builds work the same way with -p ios but
+  require an Apple Developer account.
+
+
+10. PROJECT INFO
+----------------
+For a full description of features, file layout, and security
+notes, open  info.txt  in this same folder.
+
+Happy hacking — ethically. 🛡

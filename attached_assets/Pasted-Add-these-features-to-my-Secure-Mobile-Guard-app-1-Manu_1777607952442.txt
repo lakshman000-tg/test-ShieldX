@@ -1,0 +1,77 @@
+Add these features to my Secure Mobile Guard app:
+
+1. Manual location update
+- User can tap "Update Location"
+- App gets current GPS location
+- Save latitude, longitude, timestamp, and device id to database
+
+2. Automatic location update
+- App should update location automatically every 1–2 minutes
+- It should work when user is logged in
+- Save latest location with timestamp
+- Also save last active time
+
+3. Active login devices in Profile
+- Add "Active Login Devices" section in Profile page
+- Show:
+  - device name
+  - platform Android/iOS
+  - last active time
+  - current device label
+  - online/offline status
+- Save device info when user logs in
+
+4. Logout other devices
+- User can remove/logout unknown devices from Profile
+- Do not logout current device accidentally
+
+5. Battery and internet status
+- Save battery percentage if possible
+- Save online/offline status
+- Update this with location updates
+
+6. Location history
+- Save old locations also, not only latest location
+- Show last few location records with date and time
+
+7. Theft mode
+- Add theft mode ON/OFF
+- When theft mode is ON:
+  - update location frequently
+  - save battery status
+  - save online status
+  - show warning that tracking is active
+
+8. Fake shutdown idea
+Important limitation:
+Normal Android apps and Expo apps cannot block real power-off, force shutdown, or system shutdown screen.
+So do not try to actually control the power button or real shutdown.
+
+Instead add a safe fake shutdown simulation:
+- Add "Fake Shutdown Mode" inside the app
+- When enabled, show a full black screen that looks like phone is off
+- Hide app UI
+- Keep tracking location in background/foreground as much as Android allows
+- If user taps power button twice or opens the app again, ask for PIN
+- If correct PIN is entered, exit fake shutdown mode
+- If wrong PIN is entered, keep fake shutdown screen active
+- Save fake shutdown events to database:
+  - enabled time
+  - wrong PIN attempts
+  - location during attempts
+
+9. PIN protection
+- Add PIN setup in Profile/Security settings
+- PIN is required to disable Theft Mode or Fake Shutdown Mode
+- Store PIN securely, not as plain text if possible
+
+Goal:
+Make this app useful for real-time mobile security:
+- live location tracking
+- active devices
+- battery/internet status
+- theft mode
+- fake shutdown simulation
+- profile security controls
+
+Please update the existing Expo React Native code without breaking current screens.

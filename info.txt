@@ -1,0 +1,222 @@
+================================================================
+  ShieldX – Smart Mobile Anti-Theft & Fraud Link Detection System
+  Project Information
+================================================================
+
+1. PROJECT OVERVIEW
+-------------------
+ShieldX is an academic Certified Ethical Hacker (CEH) demonstration
+mobile application that showcases consent-based, ethical security
+tooling for everyday smartphone users. Originally specified as a
+Flutter Android app, it has been built as a cross-platform React
+Native (Expo) application so it can run on Android, iOS, and the web
+preview from a single codebase.
+
+The app focuses on two core problems:
+
+  a) Mobile theft – tracking the last known location of a lost or
+     stolen device and notifying an emergency contact.
+  b) Fraud / phishing links – analyzing URLs received via SMS or
+     other notifications and giving the user a clear risk score.
+
+All sensitive actions are permission-based. The app never reads SMS
+automatically, never accesses contacts, camera or microphone, and
+keeps all data on the device.
+
+
+2. KEY FEATURES
+---------------
+Authentication
+  - Local registration with name, email, phone, emergency contact,
+    and password (kept on the device via AsyncStorage).
+  - Login and password reset flows.
+  - Splash + auto-routing to the correct screen on app launch.
+
+Dashboard (Home tab)
+  - Personalised greeting with user name in caps.
+  - Theft Mode status card with a "Manage" pill.
+  - 2x2 stat grid: Total alerts, Fraud scans, Dangerous links,
+    Last sync.
+  - Last known location empty state and details view.
+  - Emergency contact card with quick edit.
+  - Quick actions grid (Theft Mode, Scan Link, Demos, History).
+
+Theft Mode (Theft tab)
+  - Toggle to enable / disable tracking.
+  - One-tap "Refresh Location" using foreground GPS.
+  - "Open in Google Maps" link to the captured coordinates.
+  - Emergency SOS button that captures location and logs a
+    high-severity alert.
+  - Permission warning banner if location access is missing.
+
+Fraud Link Scanner (Scanner tab)
+  - Paste any URL and see a 0–100 risk score with reasons.
+  - Detection rules: HTTP vs HTTPS, raw IP address, excessive
+    subdomains, very long URL, suspicious keywords, URL shorteners,
+    embedded credentials, punycode and long numeric sequences.
+  - Recent scan history is shown below the result.
+
+SMS / Notification Scan (separate screen)
+  - Paste SMS or notification text; URLs are extracted and scanned
+    individually.
+  - "Use sample" button for demo purposes.
+  - Permission-first design: the app never reads SMS itself.
+
+Anti-theft Tools / Demo Lab
+  - Fake Switch-Off: realistic decoy power-off menu that captures
+    location silently. Tap top-right corner 5 times to exit.
+  - Instructions Alert: full step-by-step response checklist for
+    stolen device and phishing scenarios. Tap to mark steps done.
+  - Low Battery Tracker: animated battery indicator. When battery
+    drops below 15%, ShieldX flushes the last known location to
+    storage. Manual drain / charge controls included.
+  - Intruder alert simulation (logs to history).
+  - Wrong PIN attempts simulation (logs to history).
+
+Alerts (Alerts tab)
+  - Filterable history (All, Dangerous, Suspicious, Safe, Location).
+  - Clear-all action with confirmation.
+  - Each entry shows category icon, severity badge, time, and link.
+
+Profile (Profile tab)
+  - Avatar with user details.
+  - Edit emergency contact (name + phone) at any time.
+  - Permission status quick view + link to permission details.
+  - Sign out.
+
+Privacy & Permissions screen
+  - Plain-language explanation of every permission used and why.
+  - Inline button to request location permission.
+
+Theme & UX
+  - Dark cybersecurity navy theme (#060d24) with cyan primary
+    (#00d9ff) and red danger (#ff4d6d).
+  - Inter font family in 4 weights.
+  - Haptic feedback on key actions.
+  - Loading, empty, and error states for every list and form.
+
+
+3. TECHNOLOGY STACK
+-------------------
+  Framework         : Expo SDK 54 (React Native 0.81)
+  Language          : TypeScript 5.9
+  Navigation        : Expo Router v6 (typed routes)
+  State / context   : React Context + AsyncStorage
+  UI primitives     : React Native core, expo-linear-gradient,
+                      @expo/vector-icons (Feather)
+  Native APIs       : expo-location, expo-haptics, expo-web-browser
+  Animations        : React Native Animated API,
+                      react-native-reanimated (pre-installed)
+  Persistence       : @react-native-async-storage/async-storage
+  Build tooling     : Metro bundler, React Compiler enabled
+
+
+4. PROJECT STRUCTURE
+--------------------
+artifacts/shieldx/
+  app/
+    _layout.tsx                Root stack + providers
+    index.tsx                  Splash + routing
+    (auth)/
+      _layout.tsx              Auth stack
+      login.tsx                Login screen
+      register.tsx             Registration screen
+      forgot.tsx               Reset password
+    (tabs)/
+      _layout.tsx              Bottom tab bar (5 tabs)
+      index.tsx                Dashboard / Home
+      theft.tsx                Theft Mode controls
+      fraud.tsx                Link Scanner
+      alerts.tsx               Alert history
+      profile.tsx              Profile & settings
+    sms-scan.tsx               SMS / notification URL scan
+    permissions.tsx            Privacy & permission explainer
+    demo-lab.tsx               Launcher for anti-theft tools
+    fake-switchoff.tsx         Decoy power-off simulator
+    instructions.tsx           Response checklist
+    low-battery.tsx            Low-battery location flusher
+    +not-found.tsx             404 fallback
+  components/                  Reusable UI building blocks
+    AlertCard.tsx
+    ErrorBoundary.tsx
+    ErrorFallback.tsx
+    KeyboardAwareScrollViewCompat.tsx
+    Logo.tsx
+    PrimaryButton.tsx
+    RiskBadge.tsx
+    ScreenContainer.tsx
+    ScreenHeader.tsx
+    SectionCard.tsx
+    StatCard.tsx
+    TextField.tsx
+  hooks/
+    useColors.ts               Theme tokens
+    useShieldx.tsx             Auth, alerts, theft, scans context
+  utils/
+    fraudDetector.ts           URL analysis rules + scoring
+    format.ts                  Date and coordinate helpers
+  constants/
+    colors.ts                  Dark cyber theme palette
+  assets/images/icon.png       App icon
+  app.json                     Expo configuration
+  package.json                 Dependencies and scripts
+  tsconfig.json                TypeScript config
+  info.txt                     This file
+  vscode.txt                   VS Code run instructions
+
+
+5. DATA STORAGE
+---------------
+Everything is stored locally on the device using AsyncStorage.
+There is no server, no analytics, and no third-party data sharing.
+
+  shieldx:user            { name, email, phone, emergencyName,
+                            emergencyPhone, password }
+  shieldx:theftMode       boolean
+  shieldx:lastLocation    { latitude, longitude, timestamp,
+                            accuracy }
+  shieldx:alerts          AlertItem[]  (most recent 200 events)
+
+
+6. PERMISSIONS
+--------------
+  Location (foreground only)
+    Used when Theft Mode is enabled, when "Refresh Location" is
+    tapped, or when a low-battery flush occurs. Never collected in
+    the background.
+
+  No other runtime permissions are requested. SMS, contacts,
+  camera, microphone, and background location are intentionally
+  not used.
+
+
+7. SECURITY & ETHICS NOTES
+--------------------------
+  - The app is an academic CEH demonstration. Passwords are stored
+    locally for the demo and are NOT suitable for production use.
+  - Fraud link analysis is heuristic. A high score is a strong
+    suggestion, not a guarantee. Always verify out-of-band.
+  - The fake switch-off feature is a UI decoy. If a real attacker
+    fully powers down the hardware, no app on Earth can keep
+    tracking. ShieldX captures location while the device is on and
+    permission is granted.
+  - Always obtain consent before installing tracking software on
+    someone else's device. ShieldX is intended only for the user's
+    own phone.
+
+
+8. SUPPORTED PLATFORMS
+----------------------
+  Android  Recommended. Run via Expo Go from the Play Store, or
+           build a stand-alone APK with EAS.
+  iOS      Works in Expo Go via the Camera app QR scan.
+  Web      Limited preview (location works only when the browser
+           grants geolocation permission).
+
+
+9. CREDITS
+----------
+Built as part of a Certified Ethical Hacker academic project.
+UI inspired by Coinbase, Linear, and Apple Maps dark mode.
+Icons by Feather (@expo/vector-icons). Typography by Google Fonts
+Inter family.

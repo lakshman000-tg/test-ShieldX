@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "d75af1ae-362a-4f0d-be59-2af2fb668226"
+      }
+    },
+    "android": {
+      "package": "ycom.laks.shieldx"
+    }
+  }
+}
