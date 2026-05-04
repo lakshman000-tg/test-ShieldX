@@ -1,2 +1,5 @@
 cd artifacts\shieldx
 pnpm exec expo start --lan
+
+cd C:\Users\Admin\Desktop\test-Secure-Mobile-Guard\artifacts\shieldx
+npx expo start --clear --lan
